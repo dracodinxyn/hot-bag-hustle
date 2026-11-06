@@ -1,0 +1,24 @@
+# Local / host tooling
+.vercel/
+.env
+.env.*
+!.env.example
+secrets/
+*.pem
+*.key
+
+# Dependencies / build junk
+node_modules/
+dist/
+.DS_Store
+*.log
+
+# Local QA / private
+shots/
+screenshots/
+_prepare/
+raw/
+rawOSM/
+team/
+notes/
+*.zip

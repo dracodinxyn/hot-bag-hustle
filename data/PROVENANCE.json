@@ -1,0 +1,25 @@
+{
+  "title": "Hot Bag Hustle Buffalo map pack",
+  "source": "OpenStreetMap",
+  "copyright": "https://www.openstreetmap.org/copyright",
+  "license": "ODbL 1.0",
+  "method": "Official OSM API 0.6 map (tiled), packed offline",
+  "bbox": {
+    "s": 42.85,
+    "w": -78.9,
+    "n": 42.98,
+    "e": -78.72
+  },
+  "coverageNote": "MVP Buffalo + nearby suburbs as data permits; not exhaustive.",
+  "stats": {
+    "nodes": 63806,
+    "edges": 83473,
+    "pois": 420,
+    "foodish": 262,
+    "alleyEdges": 196,
+    "tiles": 32,
+    "builtAt": "2026-11-06T16:18:57.483Z"
+  },
+  "noBusinessNames": true,
+  "storePresentation": "category sprites only"
+}

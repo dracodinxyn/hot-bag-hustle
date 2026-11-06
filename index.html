@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b1036">
+<meta name="description" content="Run a delivery fleet on a Buffalo street map. Merge parts, hire drivers, settle disputes. Free browser game.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Hot Bag Hustle</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#1b1036;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+#loading{padding:40px 20px;text-align:center;font-size:16px}
+#app{display:flex;flex-direction:column;height:100%;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{padding:6px 10px;background:#22164a;z-index:5}
+.hr{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.cash{font-size:22px;font-weight:900;color:#7dff9b}.sub{font-size:12px;opacity:.85}.stars{color:#ffd23f;font-size:14px}
+.share{margin-top:5px;height:16px;border-radius:8px;background:#d9344a;position:relative;overflow:hidden;font-size:10px;font-weight:800}
+.share i{display:block;height:100%;background:#7dff9b;width:0}
+.share span{position:absolute;left:6px;top:1px;color:#1b1036}.share em{position:absolute;right:6px;top:1px;font-style:normal}
+.stashRow{display:flex;align-items:center;gap:8px;margin-top:6px}
+.stashBar{flex:1;height:10px;border-radius:6px;background:#33236a;overflow:hidden}
+.stashBar i{display:block;height:100%;background:#4b6cf7;width:0}
+#collectStash{min-width:44px;min-height:44px;padding:8px 12px;border:0;border-radius:12px;background:#4b6cf7;color:#fff;font-weight:800}
+#collectStash:disabled{opacity:.4}
+#wrap{flex:1;position:relative;overflow:hidden}
+canvas#cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#driverStrip{position:absolute;left:8px;right:128px;top:8px;z-index:3;display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x;padding:4px 0}
+.drvBubble{flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:2px solid #fff8;background:#2a1a55;display:grid;place-items:center;font-size:22px;position:relative;appearance:none;color:inherit}
+.drvBubble.on{border-color:#ffd23f;box-shadow:0 0 0 2px #ff6b35}
+.drvBubble .cue{position:absolute;right:-2px;bottom:-2px;width:14px;height:14px;border-radius:50%;border:2px solid #1b1036}
+#minimapBtn{position:absolute;top:8px;right:8px;z-index:3;width:112px;height:112px;border-radius:14px;padding:0;overflow:hidden;border:2px solid #ffd23f;background:#1b1036cc;box-shadow:0 4px 14px #0008;appearance:none}
+#minimapBtn canvas{position:relative;inset:auto;width:100%;height:100%;display:block;touch-action:none}
+@media(min-width:430px){#minimapBtn{width:128px;height:128px}#driverStrip{right:144px}}
+#gpsOverlay{display:none;position:absolute;inset:8px;z-index:6;background:#1b1036ee;border-radius:16px;border:2px solid #ffd23f;overflow:hidden}
+#gpsOverlay.open{display:block}
+#gpsOverlay .inner{position:relative;width:100%;height:100%}
+#gpsOverlay canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#gpsLegend{position:absolute;left:10px;right:10px;bottom:10px;display:flex;justify-content:center;gap:10px;font-size:11px;background:#171d2cee;padding:7px;border-radius:8px;pointer-events:none}
+#gpsNote{position:absolute;left:12px;top:16px;font-size:12px;color:#c9d7e9;pointer-events:none}
+#gpsDrivers{position:absolute;inset:0;pointer-events:none}
+.gpsBubble{position:absolute;width:32px;height:32px;border-radius:50%;border:2px solid #ffd23f;background:#2a1a55;font-size:18px;pointer-events:auto;display:grid;place-items:center;transform:translate(-50%,-50%);padding:0}
+#gpsClose{position:absolute;top:8px;right:8px;z-index:2;min-width:44px;min-height:44px;border:0;border-radius:12px;background:#d9344a;color:#fff;font-weight:800}
+#osmAttr{position:absolute;left:8px;bottom:52px;z-index:3;font-size:10px;background:#0008;padding:4px 8px;border-radius:8px}
+#osmAttr a{color:#9ecbff}
+.fab{position:absolute;left:10px;bottom:10px;z-index:3;min-width:44px;min-height:44px;border:0;border-radius:50%;background:#7b2ff7;color:#fff;font-size:20px;box-shadow:0 4px 12px #0008}
+nav{display:flex;background:#2a1a55;z-index:5;min-height:56px}
+nav button{flex:1;min-height:44px;padding:6px 0 8px;background:none;border:0;color:#bbb;font-size:11px;font-weight:700;position:relative}
+nav button.on{color:#fff}nav button b{display:block;font-size:20px;line-height:1.1}
+nav .badge{position:absolute;top:2px;right:18%;background:#d9344a;color:#fff;border-radius:8px;font-size:10px;padding:1px 5px}
+#sheet{position:absolute;left:0;right:0;bottom:0;height:min(58%,520px);background:#22164a;border-radius:18px 18px 0 0;transform:translateY(105%);transition:transform .25s;z-index:4;display:flex;flex-direction:column;box-shadow:0 -6px 20px #0008}
+#sheet.open{transform:none}
+#sheet header{display:flex;justify-content:space-between;align-items:center}
+#sbody{flex:1;overflow:auto;padding:10px;padding-bottom:24px}
+.card{background:#2a1a55;border-radius:12px;padding:10px;margin-bottom:8px}
+.card h3{margin:0 0 4px;font-size:15px}.muted{opacity:.75;font-size:13px}
+.btn{min-width:44px;min-height:44px;padding:10px 14px;border:0;border-radius:12px;background:#4b6cf7;color:#fff;font-weight:800;margin:4px 4px 0 0}
+.btn.g{background:#2fbf71}.btn.r{background:#d9344a}.btn.b{background:#4a9ccf}.btn.sm{padding:10px 12px}
+.btn:disabled{opacity:.4}
+.row{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.trait{display:inline-block;background:#33236a;border-radius:8px;padding:3px 7px;margin:2px;font-size:12px}
+#pgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.pc{aspect-ratio:1;border-radius:10px;background:#33236a;border:2px dashed #4b3a8a;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px}
+.pc{color:inherit;min-width:0;padding:0;font:inherit;touch-action:manipulation}.pc.selected{outline:3px solid #ffd23f;border-style:solid;background:#49327d}
+.pc span{font-size:11px}.pc.empty{opacity:.5}
+.toast{position:fixed;left:50%;top:calc(96px + env(safe-area-inset-top));transform:translateX(-50%);background:#000d;padding:8px 14px;border-radius:20px;font-size:14px;z-index:65;max-width:90%;text-align:center}
+.modal{position:fixed;inset:0;background:#000a;z-index:90;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal .box{background:#22164a;border-radius:18px;padding:20px;max-width:360px;width:100%;max-height:90vh;overflow:auto}
+.modal h2{margin:0 0 8px}
+button:focus-visible{outline:2px solid #ffd23f;outline-offset:2px}
+select{width:100%;padding:10px;border-radius:10px;border:0;background:#33236a;color:#fff;margin:6px 0;min-height:44px}
+#title{position:fixed;inset:0;z-index:80;background:radial-gradient(circle at 30% 30%,#7b2ff7,#1b1036 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+#title h1{font-size:42px;margin:8px 0;line-height:1.05}
+#title .big{font-size:64px}
+</style>
+</head>
+<body>
+<div id="loading">Loading Buffalo map…</div>
+<div id="title">
+  <div class="big">🛍️🚗</div>
+  <h1>Hot Bag<br>Hustle</h1>
+  <p class="muted" style="font-size:16px;max-width:320px">Run a delivery fleet on real Buffalo streets.<br>Sidequest for parts. Hire drivers. Buy out your rival.</p>
+  <button class="btn g" id="play" style="font-size:18px;padding:14px 28px">▶ Play</button>
+  <button class="btn" id="how" style="margin-top:8px">How to play</button>
+</div>
+<div id="app" hidden>
+<header>
+  <div class="hr">
+    <div><div class="cash" id="cash">$0</div><div class="sub" id="rate"></div></div>
+    <div style="text-align:right"><div class="stars" id="stars"></div><div class="sub" id="zone">📍 Buffalo</div></div>
+  </div>
+  <div class="share" id="sharebar"><i id="sharefill"></i><span id="sharetxt">You 0%</span><em id="rivaltxt"></em></div>
+  <div class="stashRow">
+    <div style="flex:1">
+      <div class="sub">Stash <b id="stashAmt">$0</b> · <span id="stashCap">8h cap</span></div>
+      <div class="stashBar"><i id="stashFill"></i></div>
+    </div>
+    <button id="collectStash" type="button">Collect</button>
+  </div>
+</header>
+<div id="wrap">
+  <canvas id="cv"></canvas>
+  <div id="driverStrip"></div>
+  <button type="button" id="minimapBtn" aria-label="City GPS"><canvas id="mm"></canvas></button>
+  <div id="gpsOverlay"><div class="inner"><canvas id="mmBig"></canvas><div id="gpsNote">City traffic · simulated</div><div id="gpsLegend"><span style="color:#a4aab8">━ Clear</span><span style="color:#ffd23f">━ Slow</span><span style="color:#ff435c">━ Jam</span></div><div id="gpsDrivers"></div><button type="button" id="gpsClose">Close</button></div></div>
+  <div id="osmAttr"></div>
+  <button class="fab" id="home" type="button" aria-label="HQ">🏠</button>
+  <div id="sheet">
+    <header style="padding:10px 14px"><strong id="stitle"></strong><button class="btn sm" id="x" type="button">✕</button></header>
+    <div id="sbody"></div>
+  </div>
+</div>
+<nav id="nav"></nav>
+</div>
+<div class="toast" id="toast" hidden></div>
+<script type="module">
+import './js/game.mjs';
+// Title gate — game boots in background; Play reveals app
+const title = document.getElementById('title');
+const app = document.getElementById('app');
+document.getElementById('play').onclick = () => {
+  title.hidden = true;
+  // app shown by game boot; ensure visible
+  if (app && !document.getElementById('loading')?.hidden) {
+    // wait
+  }
+  app.hidden = false;
+  title.style.display = 'none';
+};
+document.getElementById('how').onclick = () => {
+  const m = document.createElement('div');
+  m.className = 'modal';
+  m.innerHTML = `<div class="box"><h2>How to play</h2>
+    <p>🚗 Buy cars with <b>game cash</b>. Hire drivers.</p>
+    <p>🗺️ Cars drive Buffalo OSM streets. Yellow/red lines = simulated slow/jam traffic.</p>
+    <p>📦 <b>Sidequests</b> (real wait time) are the main way to get mergeable parts. Assigned driver + car pause deliveries.</p>
+    <p>🧩 Tap a part, then a matching type+level to merge. Select a part to Install on an eligible car. If the bin is full, merge/install or confirm Discard to free a slot.</p><p>⭐ Max all 4 car parts → tap Stage 2 for people rides.</p>
+    <p>🚓 Risky drivers may flee stops (game only). Impound/totaled cars stop earning until recovered/salvaged.</p>
+    <p>📦 Overnight earnings go to a capped <b>stash</b> — tap Collect. Full stash pauses until you collect (then it can fill again).</p>
+    <p class="muted">Map © OpenStreetMap contributors. No live traffic. No real-money checkout yet.</p>
+    <button class="btn">Got it</button></div>`;
+  document.body.appendChild(m);
+  m.querySelector('button').onclick = () => m.remove();
+};
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
